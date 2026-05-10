@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Uang Kas Kelas</title>
+    <!-- Menggunakan Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Menggunakan FontAwesome untuk ikon -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Desain scrollbar khusus agar lebih rapi */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f8fafc;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Animasi untuk Notifikasi Toast */
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        .toast-show { animation: slideIn 0.3s ease-out forwards; }
+        .toast-hide { animation: fadeOut 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased pb-12">
+
+    <!-- Navbar -->
+    <nav class="bg-indigo-600 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white text-indigo-600 p-2 rounded-lg">
+                        <i class="fas fa-wallet text-xl"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-wide">Kas KelasKu</span>
+                </div>
+                <div>
+                    <span class="text-indigo-100 text-sm hidden sm:block"><i class="fas fa-clock mr-1"></i> <span id="currentDate"></span></span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+        
+        <!-- Dashboard Cards (Kas Terkumpul & Total Hutang) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- Card Kas Terkumpul -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center justify-between relative overflow-hidden">
+                <div class="absolute right-0 top-0 w-24 h-24 bg-emerald-50 rounded-bl-full -z-0"></div>
+                <div class="relative z-10">
+                    <p class="text-sm font-medium text-slate-500 mb-1">Total Kas Terkumpul</p>
+                    <h3 class="text-2xl font-bold text-emerald-600" id="totalSaldo">Rp 0</h3>
+                </div>
+                <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-xl relative z-10">
+                    <i class="fas fa-box-open"></i>
+                </div>
+            </div>
+
+            <!-- Card Total Hutang -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center justify-between relative overflow-hidden">
+                <div class="absolute right-0 top-0 w-24 h-24 bg-rose-50 rounded-bl-full -z-0"></div>
+                <div class="relative z-10">
+                    <p class="text-sm font-medium text-slate-500 mb-1">Total Hutang Siswa</p>
+                    <h3 class="text-2xl font-bold text-rose-600" id="totalHutang">Rp 0</h3>
+                </div>
+                <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center text-xl relative z-10">
+                    <i class="fas fa-hand-holding-usd"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Form Tambah Data -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fas fa-plus-circle text-indigo-500"></i> Catat Kas Siswa
+                    </h2>
+                    
+                    <form id="transactionForm" class="space-y-4">
+                        <!-- Status Pembayaran -->
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Status Pembayaran</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="status" value="lunas" class="peer sr-only" checked>
+                                    <div class="text-center p-2 rounded-lg border border-slate-200 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition-all font-medium text-sm">
+                                        <i class="fas fa-check-circle mr-1"></i> Lunas
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="status" value="hutang" class="peer sr-only">
+                                    <div class="text-center p-2 rounded-lg border border-slate-200 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition-all font-medium text-sm">
+                                        <i class="fas fa-clock mr-1"></i> Hutang
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Tanggal -->
+                        <div>
+                            <label for="tanggal" class="block text-sm font-medium text-slate-700 mb-1">Tanggal</label>
+                            <input type="date" id="tanggal" required
+                                class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm">
+                        </div>
+
+                        <!-- Nama Siswa -->
+                        <div>
+                            <label for="nama" class="block text-sm font-medium text-slate-700 mb-1">Nama Siswa</label>
+                            <input type="text" id="nama" placeholder="Contoh: Budi Santoso" required
+                                class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm">
+                        </div>
+
+                        <!-- Jumlah -->
+                        <div>
+                            <label for="jumlah" class="block text-sm font-medium text-slate-700 mb-1">Jumlah (Rp)</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <span class="text-slate-500 text-sm font-medium">Rp</span>
+                                </div>
+                                <input type="number" id="jumlah" placeholder="0" required min="1"
+                                    class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm">
+                            </div>
+                        </div>
+
+                        <!-- Button Submit -->
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition-colors flex justify-center items-center gap-2">
+                            <i class="fas fa-save"></i> Simpan Data
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tabel Riwayat Transaksi -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-full">
+                    <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-white">
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-users text-indigo-500"></i> Data Kas Kelas
+                        </h2>
+                    </div>
+                    
+                    <div class="overflow-x-auto custom-scrollbar flex-1 p-0">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-sm border-b border-slate-200">
+                                    <th class="py-3 px-6 font-medium">Tanggal</th>
+                                    <th class="py-3 px-6 font-medium">Nama Siswa</th>
+                                    <th class="py-3 px-6 font-medium">Jumlah (Rp)</th>
+                                    <th class="py-3 px-6 font-medium text-center">Status</th>
+                                    <th class="py-3 px-6 font-medium text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody" class="text-sm divide-y divide-slate-100">
+                                <!-- Data transaksi akan dimuat di sini oleh JavaScript -->
+                            </tbody>
+                        </table>
+                        
+                        <!-- Empty State -->
+                        <div id="emptyState" class="hidden flex-col items-center justify-center py-12 text-slate-400">
+                            <i class="fas fa-folder-open text-4xl mb-3 text-slate-300"></i>
+                            <p>Belum ada data kas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Komponen Toast Notification (Pengganti Alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <script>
+        // --- DATA STATE (Penyimpanan Sementara di Memori) ---
+        let transactions = [
+            { id: 1, status: 'lunas', nama: 'Budi Santoso', amount: 10000, date: new Date().toISOString().split('T')[0] },
+            { id: 2, status: 'hutang', nama: 'Siti Aminah', amount: 10000, date: new Date().toISOString().split('T')[0] }
+        ];
+
+        // --- ELEMEN DOM ---
+        const form = document.getElementById('transactionForm');
+        const tableBody = document.getElementById('tableBody');
+        const emptyState = document.getElementById('emptyState');
+        const totalSaldoEl = document.getElementById('totalSaldo');
+        const totalHutangEl = document.getElementById('totalHutang');
+        const tanggalInput = document.getElementById('tanggal');
+        const currentDateEl = document.getElementById('currentDate');
+
+        // --- INISIALISASI ---
+        function init() {
+            const today = new Date().toISOString().split('T')[0];
+            tanggalInput.value = today;
+            
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            currentDateEl.innerText = new Date().toLocaleDateString('id-ID', options);
+
+            updateUI();
+        }
+
+        // --- FUNGSI FORMAT MATA UANG ---
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(number);
+        }
+
+        // --- FUNGSI FORMAT TANGGAL ---
+        function formatTanggal(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        // --- FUNGSI TOAST NOTIFICATION ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const bgColor = type === 'success' ? 'bg-emerald-600' : 'bg-rose-600';
+            const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 toast-show min-w-[250px]`;
+            toast.innerHTML = `
+                <i class="fas ${icon} text-lg"></i>
+                <span class="font-medium text-sm">${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.replace('toast-show', 'toast-hide');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // --- UPDATE UI (Tabel dan Ringkasan) ---
+        function updateUI() {
+            tableBody.innerHTML = '';
+            
+            let totalTerkumpul = 0;
+            let totalHutang = 0;
+
+            if (transactions.length === 0) {
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+            } else {
+                emptyState.classList.add('hidden');
+                emptyState.classList.remove('flex');
+                
+                const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date) || b.id - a.id);
+
+                sortedTransactions.forEach(trx => {
+                    if (trx.status === 'lunas') {
+                        totalTerkumpul += trx.amount;
+                    } else {
+                        totalHutang += trx.amount;
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50/80 transition-colors';
+                    
+                    const isLunas = trx.status === 'lunas';
+                    
+                    // Badge Status
+                    const statusBadge = isLunas 
+                        ? `<span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full text-xs font-semibold"><i class="fas fa-check mr-1"></i>Lunas</span>`
+                        : `<span class="bg-rose-100 text-rose-700 px-2.5 py-1 rounded-full text-xs font-semibold"><i class="fas fa-clock mr-1"></i>Hutang</span>`;
+                    
+                    // Tombol Lunasi (hanya muncul jika statusnya hutang)
+                    const btnLunasi = !isLunas 
+                        ? `<button onclick="lunasiHutang(${trx.id})" class="w-8 h-8 rounded bg-emerald-50 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-colors flex items-center justify-center" title="Tandai Lunas"><i class="fas fa-check text-xs"></i></button>`
+                        : `<div class="w-8 h-8"></div>`; // spacer kosong agar tombol hapus sejajar
+
+                    tr.innerHTML = `
+                        <td class="py-3 px-6 whitespace-nowrap text-slate-500">${formatTanggal(trx.date)}</td>
+                        <td class="py-3 px-6 text-slate-800 font-medium">${trx.nama}</td>
+                        <td class="py-3 px-6 font-medium text-slate-700">${formatRupiah(trx.amount)}</td>
+                        <td class="py-3 px-6 text-center">${statusBadge}</td>
+                        <td class="py-3 px-6 text-center flex justify-center gap-2">
+                            ${btnLunasi}
+                            <button onclick="deleteTransaction(${trx.id})" class="w-8 h-8 rounded bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors flex items-center justify-center" title="Hapus Data">
+                                <i class="fas fa-trash-alt text-xs"></i>
+                            </button>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            }
+
+            // Update UI Ringkasan
+            totalSaldoEl.innerText = formatRupiah(totalTerkumpul);
+            totalHutangEl.innerText = formatRupiah(totalHutang);
+        }
+
+        // --- TAMBAH TRANSAKSI ---
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const status = document.querySelector('input[name="status"]:checked').value;
+            const date = document.getElementById('tanggal').value;
+            const nama = document.getElementById('nama').value;
+            const amount = parseFloat(document.getElementById('jumlah').value);
+
+            if (!nama || isNaN(amount) || amount <= 0) {
+                showToast('Mohon isi data dengan benar!', 'error');
+                return;
+            }
+
+            transactions.push({
+                id: Date.now(),
+                status: status,
+                date: date,
+                nama: nama,
+                amount: amount
+            });
+
+            document.getElementById('nama').value = '';
+            document.getElementById('jumlah').value = '';
+            document.getElementById('nama').focus();
+
+            updateUI();
+            showToast('Data kas berhasil disimpan!');
+        });
+
+        // --- TANDAI LUNAS ---
+        function lunasiHutang(id) {
+            const index = transactions.findIndex(trx => trx.id === id);
+            if (index !== -1) {
+                transactions[index].status = 'lunas';
+                updateUI();
+                showToast('Status berhasil diubah menjadi Lunas!', 'success');
+            }
+        }
+
+        // --- HAPUS TRANSAKSI ---
+        function deleteTransaction(id) {
+            transactions = transactions.filter(trx => trx.id !== id);
+            updateUI();
+            showToast('Data berhasil dihapus!', 'success');
+        }
+
+        init();
+    </script>
+</body>
+</html>
